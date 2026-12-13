@@ -1,0 +1,34 @@
+name: Build APK
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Unzip source
+        run: unzip -q source_code.zip
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - name: Accept Android licenses
+        run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.9"
+      - name: Build release APK (auto retry)
+        working-directory: NovaFiles
+        run: |
+          for i in 1 2 3; do
+            gradle assembleRelease --no-daemon --stacktrace && exit 0
+            echo "Attempt $i failed, waiting before retry..."
+            sleep $((i * 90))
+          done
+          exit 1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: NovaFiles-arm64-apk
+          path: NovaFiles/app/build/outputs/apk/release/*.apk
