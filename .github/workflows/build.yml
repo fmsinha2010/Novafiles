@@ -31,5 +31,5 @@ jobs:
           exit 1
       - uses: actions/upload-artifact@v4
         with:
-          name: NovaFiles-arm64-apk
+          name: Kexplorer-apk
           path: NovaFiles/app/build/outputs/apk/release/*.apk
