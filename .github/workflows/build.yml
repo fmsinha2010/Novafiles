@@ -3,6 +3,8 @@ on:
   push:
     branches: [ main, master ]
   workflow_dispatch:
+permissions:
+  contents: write
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -27,9 +29,19 @@ jobs:
             if grep -q "429" build.log; then echo "Maven rate-limit, retrying..."; sleep $((i * 90)); else break; fi
           done
           echo "=========== ERRORS (screenshot this) ==========="
-          grep -E "^e: |What went wrong|error:|Execution failed" -A2 build.log | cut -c1-230 | head -70
+          grep -E "^e: |What went wrong|error:|Execution failed|R8|Missing class|Duplicate" -A3 build.log | cut -c1-230 | head -90
           exit 1
+      - name: Rename APK
+        run: cp NovaFiles/app/build/outputs/apk/release/*.apk Kexplorer.apk
       - uses: actions/upload-artifact@v4
         with:
           name: Kexplorer-apk
-          path: NovaFiles/app/build/outputs/apk/release/*.apk
+          path: Kexplorer.apk
+      - name: Publish APK as a direct download (Releases)
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: kexplorer-build-${{ github.run_number }}
+          name: Kexplorer build ${{ github.run_number }}
+          body: "Download Kexplorer.apk below and install it."
+          files: Kexplorer.apk
+          make_latest: true
